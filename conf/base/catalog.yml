@@ -1,0 +1,80 @@
+# Here you can define all your datasets by using simple YAML syntax.
+#
+# Documentation for this file format can be found in "The Data Catalog"
+# Link: https://docs.kedro.org/en/stable/catalog-data/introduction/#data-catalog
+
+pharos_compound_details:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/compound_details_v2.csv
+
+pharos_txm_country_fsi:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/txm_country_formula_species_indication_v1.csv
+
+pharos_txm_country_species_compound:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/txm_country_species_compound_cid.csv
+
+pharos_compounds_without_ids:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/pharos_compounds_without_ids.csv
+
+anpdb_compounds:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/anpdb/ANPDB.csv
+  load_args:
+    sep: "    "
+    on_bad_lines: "skip"
+    engine: "python"
+
+pharos_compounds_partial_id_match:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/pharos_partial_compound_id_match.csv
+
+pharos_remaining_without_ids:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/pharos_remaining_compounds_wo_ids.csv
+
+pharos_compounds_pubchem_id_match:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/pharos_compounds_pubchem_id_match.csv
+
+pubchem_synonyms:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pubchem/CID-Synonym-filtered
+  load_args:
+    sep: "\t"
+    names: ["CID", "synonym"]
+    chunksize: 50000
+
+pharos_compounds_local_syn_match:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/local_synonym_matches.csv
+
+pharos_compounds_all_cid_matches:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/pharos_compounds_all_cid_matches.csv
+
+pharos_compounds_inchikey_matches:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/pharos_compounds_inchikey_matches.csv
+
+pharos_compounds_smiles_matches:
+  type: pandas.CSVDataset 
+  filepath: data/01_raw/pharos/pharos_compounds_smiles_matches.csv
+
+pharos_compounds_iupac_matches:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/pharos_compounds_iupac_matches.csv
+
+pharos_compounds_classyfire_classifications:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/pharos_compounds_classyfire_classifications.csv
+
+pharos_compound_details_assimilated:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/pharos/compound_details_assimilated.csv
+
+pharos_compound_np_classifier:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/pharos/compound_np_classifier_classifications.csv
