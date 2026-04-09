@@ -21,7 +21,6 @@ MATCH_LENGTH_DIFF_THRESH = 3
 MATCH_THRESHOLD = 95
 N_WORKERS=12
 PC_ID_EXCHANGE="https://pubchem.ncbi.nlm.nih.gov/idexchange/idexchange.cgi"
-NP_CLASSIFIER_URL="https://npclassifier.ucsd.edu/#"
 ID_XCHANGE_TYPE_TO_COLNAME = {
     "cid": "CID",
     "sid": "SID",
@@ -179,56 +178,6 @@ def _fetch_cids_with_webdriver_for_compounds(compounds: pd.DataFrame) -> pd.Data
         # remove the temporary file
         os.remove('./data/01_raw/pharos/pubchem_id_exchange_tmp.txt')
         return df
-    
-def _fetch_np_classifier_classifications(smiles) -> pd.DataFrame:
-    # initialize the webdriver instance in headless mode
-    options = Options()
-    options.add_argument("-headless")
-    driver = webdriver.Firefox(options=options)
-    driver.get(NP_CLASSIFIER_URL)
-    classification_results = []
-    # wait for the smiles string text area to be available
-    smiles_input = WebDriverWait(driver, 20).until(
-        EC.presence_of_element_located((By.XPATH, "//textarea[@id='smiles_string']"))
-    )
-    for smiles_string in tqdm(smiles):
-        try:
-            smiles_input.clear()
-            smiles_input.send_keys(smiles_string)
-            time.sleep(0.5)
-            # wait for the presence of the dash spreadsheet container
-            spreadsheet = WebDriverWait(driver, 3).until(
-                EC.presence_of_element_located((By.CLASS_NAME, 'dash-spreadsheet-inner'))
-            )
-            # wait until dash cell values are preseent
-            WebDriverWait(driver, 0.5).until(
-                EC.presence_of_element_located((By.CLASS_NAME, "dash-cell-value"))
-            )
-            time.sleep(0.5)
-            table_rows = spreadsheet.find_elements(By.TAG_NAME, "tr")
-            data_rows = [
-                tr for tr in table_rows
-                if (
-                    len(tr.find_elements(By.CLASS_NAME, 'dash-cell-value')) >= 2 and
-                    tr.find_elements(By.CLASS_NAME, 'dash-cell-value')[-2].get_property("innerText") in ['pathway', 'superclass', 'class']
-                )
-            ]
-            classification_results.append({
-                'SMILES': smiles_string,
-                'NPC_Pathway': data_rows[0].find_elements(By.CLASS_NAME, 'dash-cell-value')[-1].get_property("innerText"),
-                "NPC_Superclass": data_rows[1].find_elements(By.CLASS_NAME, 'dash-cell-value')[-1].get_property('innerText'),
-                "NPC_Class": data_rows[2].find_elements(By.CLASS_NAME, 'dash-cell-value')[-1].get_property("innerText")
-            })
-            smiles_input= WebDriverWait(driver, 20).until(
-                EC.presence_of_element_located((By.XPATH, "//textarea[@id='smiles_string']"))
-            )
-            time.sleep(0.5)
-        except Exception as e:
-            print(e)
-            print("Failed to classify smiles " + smiles_string)
-    time.sleep(2)
-    driver.quit()
-    return pd.DataFrame(classification_results)
     
 def extract_compound_names_without_ids(compounds: pd.DataFrame) -> pd.Series:
     return compounds[compounds['CID'].isna()]['Compound']
@@ -475,22 +424,27 @@ def unify_assembled_compound_details(classyfire_matches: pd.DataFrame, iupac_mat
 
     return assembled_details
 
-def get_np_classifier_classifications(compounds: pd.DataFrame) -> pd.DataFrame:
-    # extract the distinct smiles
-    smiles = list(compounds['SMILES'].unique())
-    smiles_splits = np.array_split(smiles, N_WORKERS)
-    # use multiprocessing to speed up classification
-    with multiprocessing.Pool(N_WORKERS) as pool:
-        worker_results = pool.map(_fetch_np_classifier_classifications, [smiles_split for smiles_split in smiles_splits])
-    # now assimilate all of the results
-    classifications = pd.concat(worker_results)
-    # add the classifications back to the dataframe
-    compounds_with_classifications = compounds.merge(
-        classifications,
-        how='left',
-        on='SMILES'
+def pharos_schema_get_compounds(compound_details: pd.DataFrame) -> pd.DataFrame:
+    # pull out the distinct CIDS and add an id column
+    distinct_cids = (
+        compound_details[['CID']].drop_duplicates()
+        .reset_index(drop=True)
+        .reset_index()
+        .rename(columns={'index': 'id'})
+        .astype({'CID': int})
     )
-    return compounds_with_classifications
+    return distinct_cids
+
+def pharos_schema_get_compound_structures(compound_details: pd.DataFrame, schema_compounds: pd.DataFrame) -> pd.DataFrame:
+    # pull out the compound structure information from the compound details
+    compound_structures = (
+        compound_details[['CID', 'SMILES', 'INCHIKEY']]
+        .drop_duplicates()
+        .dropna(how='all')
+    ).merge(schema_compounds, how='inner', on='CID').rename(columns={'id': 'compound_id'})
+
+    return compound_structures[['compound_id', 'SMILES', 'INCHIKEY']]
+
 
 
 

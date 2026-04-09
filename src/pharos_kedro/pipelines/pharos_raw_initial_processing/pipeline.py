@@ -25,7 +25,8 @@ from .nodes import (
     get_iupac_for_compounds_with_matched_smiles,
     get_classyfire_classifications_for_compounds,
     unify_assembled_compound_details,
-    get_np_classifier_classifications
+    pharos_schema_get_compounds,
+    pharos_schema_get_compound_structures
 )
 
 def create_pipeline(**kwargs) -> Pipeline:
@@ -116,9 +117,18 @@ def create_pipeline(**kwargs) -> Pipeline:
             name="unify_assembled_compound_details_node"
         ),
         Node(
-            func=get_np_classifier_classifications,
+            func=pharos_schema_get_compounds,
             inputs=["pharos_compound_details_assimilated"],
-            outputs="pharos_compound_np_classifier",
-            name="get_np_classifier_node"
+            outputs="pharos_schema_compounds",
+            name="pharos_schema_compounds_node"
+        ),
+        Node(
+            func=pharos_schema_get_compound_structures,
+            inputs=[
+                "pharos_compound_details_assimilated",
+                "pharos_schema_compounds"
+            ],
+            outputs="pharos_schema_compound_structures",
+            name="pharos_schema_compound_structures_node"
         )
     ])

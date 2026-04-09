@@ -3,6 +3,7 @@
 # Documentation for this file format can be found in "The Data Catalog"
 # Link: https://docs.kedro.org/en/stable/catalog-data/introduction/#data-catalog
 
+# INITIAL RAW FILES
 pharos_compound_details:
   type: pandas.CSVDataset
   filepath: data/01_raw/pharos/compound_details_v2.csv
@@ -15,10 +16,6 @@ pharos_txm_country_species_compound:
   type: pandas.CSVDataset
   filepath: data/01_raw/pharos/txm_country_species_compound_cid.csv
 
-pharos_compounds_without_ids:
-  type: pandas.CSVDataset
-  filepath: data/01_raw/pharos/pharos_compounds_without_ids.csv
-
 anpdb_compounds:
   type: pandas.CSVDataset
   filepath: data/01_raw/anpdb/ANPDB.csv
@@ -26,6 +23,19 @@ anpdb_compounds:
     sep: "    "
     on_bad_lines: "skip"
     engine: "python"
+
+pubchem_synonyms:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pubchem/CID-Synonym-filtered
+  load_args:
+    sep: "\t"
+    names: ["CID", "synonym"]
+    chunksize: 50000
+
+# PARTIALLY PROCESSED RAW FILES
+pharos_compounds_without_ids:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/pharos/pharos_compounds_without_ids.csv
 
 pharos_compounds_partial_id_match:
   type: pandas.CSVDataset
@@ -38,14 +48,6 @@ pharos_remaining_without_ids:
 pharos_compounds_pubchem_id_match:
   type: pandas.CSVDataset
   filepath: data/01_raw/pharos/pharos_compounds_pubchem_id_match.csv
-
-pubchem_synonyms:
-  type: pandas.CSVDataset
-  filepath: data/01_raw/pubchem/CID-Synonym-filtered
-  load_args:
-    sep: "\t"
-    names: ["CID", "synonym"]
-    chunksize: 50000
 
 pharos_compounds_local_syn_match:
   type: pandas.CSVDataset
@@ -71,10 +73,16 @@ pharos_compounds_classyfire_classifications:
   type: pandas.CSVDataset
   filepath: data/01_raw/pharos/pharos_compounds_classyfire_classifications.csv
 
+# PROCESSED DATA FILES
 pharos_compound_details_assimilated:
   type: pandas.CSVDataset
   filepath: data/02_processed/pharos/compound_details_assimilated.csv
 
-pharos_compound_np_classifier:
+# RELATIONAL SCHEMA FORMATTED FILES
+pharos_schema_compounds:
   type: pandas.CSVDataset
-  filepath: data/02_processed/pharos/compound_np_classifier_classifications.csv
+  filepath: data/03_schema/pharos/compounds.csv
+
+pharos_schema_compound_structures:
+  type: pandas.CSVDataset
+  filepath: data/03_schema/pharos/compound_structures.csv
